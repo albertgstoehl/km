@@ -19,25 +19,39 @@ cargo install --path .
 
 ## Setup
 
-1. Set the notes directory:
+Run the interactive setup:
+
 ```bash
-export KM_NOTES_PATH="$HOME/notes"
+km init
 ```
 
-2. Initialize a git repository in your notes directory:
-```bash
-cd $HOME/notes
-git init
+This will:
+1. Ask where to store your notes (default: `~/notes`)
+2. Ask whether to create a new repository or clone an existing one
+3. If cloning, prompt for the repository URL
+4. If new repo, initialize git and configure user info if needed
+5. Save configuration to `~/.config/km/config.toml`
+
+That's it! No environment variables needed.
+
+### Advanced: Multiple Note Repositories
+
+If you want multiple separate note repositories:
+
+1. Use different note paths during `km init`
+2. Or manually edit `~/.config/km/config.toml` to switch between paths
+
+## Configuration
+
+Configuration is stored in `~/.config/km/config.toml`:
+
+```toml
+notes_path = "/home/user/notes"
+auto_sync = true
+git_remote = "origin"
 ```
 
-3. (Optional) Configure auto-sync:
-```bash
-# Set remote for syncing
-git remote add origin <your-repo-url>
-
-# Enable auto-sync
-export KM_AUTO_SYNC=true
-```
+Edit this file directly to change settings, or run `km init` again to reconfigure.
 
 ## Usage
 
@@ -110,10 +124,11 @@ Force rebuild of the SQLite search index from markdown files.
 
 ## Architecture
 
-- **Markdown files**: Source of truth, stored in `$KM_NOTES_PATH`
+- **Markdown files**: Source of truth, stored in configured notes directory
 - **SQLite index**: `.km/index.db` for fast search and metadata
 - **Lazy indexing**: Index rebuilt automatically when empty
 - **Git integration**: Every note operation commits to git
+- **Config file**: Settings stored in `~/.config/km/config.toml`
 
 ## Development
 
