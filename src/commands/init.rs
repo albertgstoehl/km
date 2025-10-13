@@ -63,6 +63,11 @@ fn create_new_repo(notes_path: &str) -> Result<()> {
         println!("✓ Git user configured");
     }
 
+    // Create initial commit so the repository is not "unborn"
+    fs::write(path.join(".gitkeep"), "")?;
+    git::commit(path, ".gitkeep", "Initial commit")?;
+    println!("✓ Initial commit created");
+
     Ok(())
 }
 
