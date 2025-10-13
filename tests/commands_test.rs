@@ -190,3 +190,72 @@ fn test_add_command_imports_file() {
     let content = fs::read_to_string(imported_file.path()).unwrap();
     assert_eq!(content, "# Imported Note\n\nThis is an imported note.");
 }
+
+#[test]
+fn test_lit_command_creates_literature_note() {
+    let temp = TempDir::new().unwrap();
+    let notes_path = temp.path().join("notes");
+    fs::create_dir(&notes_path).unwrap();
+
+    let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+    config.ensure_directories().unwrap();
+
+    // Initialize git repo
+    std::process::Command::new("git")
+        .args(&["init"])
+        .current_dir(&notes_path)
+        .output()
+        .unwrap();
+
+    std::process::Command::new("git")
+        .args(&["config", "user.email", "test@test.com"])
+        .current_dir(&notes_path)
+        .output()
+        .unwrap();
+
+    std::process::Command::new("git")
+        .args(&["config", "user.name", "Test"])
+        .current_dir(&notes_path)
+        .output()
+        .unwrap();
+
+    // Create existing notes to link to
+    fs::write(notes_path.join("20251013143000.md"), "# Note A").unwrap();
+    fs::write(notes_path.join("20251013143100.md"), "# Note B").unwrap();
+
+    let mut index = km::index::Index::init(&config).unwrap();
+    let scanner = km::scanner::Scanner::new(&config);
+    scanner.rebuild_index(&mut index).unwrap();
+
+    env::set_var("KM_NOTES_PATH", notes_path.to_str().unwrap());
+    env::set_var("EDITOR", "true"); // Use 'true' command as no-op editor
+
+    // Create literature note linked to existing note
+    let result = commands::lit::execute(
+        "Test Author",
+        Some("Test Title"),
+        Some("20251013143000"),  // Link to Note A
+        false
+    );
+    assert!(result.is_ok());
+
+    // Verify literature note was created
+    let files: Vec<_> = fs::read_dir(&notes_path)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| {
+            let filename = e.file_name();
+            let name = filename.to_str().unwrap();
+            name.ends_with(".md") && name != "20251013143000.md" && name != "20251013143100.md"
+        })
+        .collect();
+
+    assert_eq!(files.len(), 1);
+
+    // Verify content includes author, title, and link
+    let lit_note = &files[0];
+    let content = fs::read_to_string(lit_note.path()).unwrap();
+    assert!(content.contains("Test Author"));
+    assert!(content.contains("Test Title"));
+    assert!(content.contains("[[20251013143000]]"));
+}
