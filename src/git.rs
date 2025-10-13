@@ -35,21 +35,53 @@ pub fn commit(repo_path: &Path, file: &str, message: &str) -> Result<()> {
 }
 
 pub fn sync(repo_path: &Path) -> Result<()> {
-    // Pull with rebase
-    let output = Command::new("git")
-        .args(&["pull", "--rebase"])
+    // Check if remote branch exists by trying to fetch
+    let _fetch_output = Command::new("git")
+        .args(&["fetch"])
         .current_dir(repo_path)
         .output()
-        .context("Failed to git pull")?;
+        .context("Failed to git fetch")?;
 
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        anyhow::bail!("Git pull failed: {}", stderr);
+    // Get current branch name
+    let branch_output = Command::new("git")
+        .args(&["rev-parse", "--abbrev-ref", "HEAD"])
+        .current_dir(repo_path)
+        .output()
+        .context("Failed to get current branch")?;
+
+    let current_branch = String::from_utf8_lossy(&branch_output.stdout).trim().to_string();
+
+    // Check if remote branch exists
+    let remote_check = Command::new("git")
+        .args(&["rev-parse", &format!("origin/{}", current_branch)])
+        .current_dir(repo_path)
+        .output();
+
+    let remote_exists = remote_check.map(|o| o.status.success()).unwrap_or(false);
+
+    if remote_exists {
+        // Pull with rebase if remote branch exists
+        let output = Command::new("git")
+            .args(&["pull", "--rebase"])
+            .current_dir(repo_path)
+            .output()
+            .context("Failed to git pull")?;
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            anyhow::bail!("Git pull failed: {}", stderr);
+        }
     }
 
-    // Push
+    // Push (with -u flag if remote branch doesn't exist yet)
+    let push_args = if remote_exists {
+        vec!["push"]
+    } else {
+        vec!["push", "-u", "origin", &current_branch]
+    };
+
     let output = Command::new("git")
-        .args(&["push"])
+        .args(&push_args)
         .current_dir(repo_path)
         .output()
         .context("Failed to git push")?;
