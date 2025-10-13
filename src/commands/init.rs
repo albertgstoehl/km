@@ -72,6 +72,26 @@ fn create_new_repo(notes_path: &str) -> Result<()> {
 }
 
 fn clone_repo(notes_path: &str) -> Result<()> {
+    let path = Path::new(notes_path);
+
+    // Check if directory exists and is not empty
+    if path.exists() {
+        let is_empty = path.read_dir()
+            .map(|mut entries| entries.next().is_none())
+            .unwrap_or(false);
+
+        if !is_empty {
+            anyhow::bail!(
+                "Directory {} already exists and is not empty. \
+                Please either:\n  \
+                1. Remove the directory: rm -rf {}\n  \
+                2. Choose a different path\n  \
+                3. Use 'new' instead if you want to keep existing files",
+                notes_path, notes_path
+            );
+        }
+    }
+
     let url = prompt::prompt_user("Enter repository URL", None)?;
 
     git::clone(&url, notes_path)?;
