@@ -84,3 +84,30 @@ pub fn set_git_user_config(repo_path: &Path, name: &str, email: &str) -> Result<
 
     Ok(())
 }
+
+pub fn init(repo_path: &Path) -> Result<()> {
+    let output = Command::new("git")
+        .arg("init")
+        .current_dir(repo_path)
+        .output()
+        .context("Failed to run git init")?;
+
+    if !output.status.success() {
+        anyhow::bail!("git init failed: {}", String::from_utf8_lossy(&output.stderr));
+    }
+
+    Ok(())
+}
+
+pub fn clone(url: &str, dest_path: &str) -> Result<()> {
+    let output = Command::new("git")
+        .args(&["clone", url, dest_path])
+        .output()
+        .context("Failed to run git clone")?;
+
+    if !output.status.success() {
+        anyhow::bail!("git clone failed: {}", String::from_utf8_lossy(&output.stderr));
+    }
+
+    Ok(())
+}

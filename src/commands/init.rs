@@ -1,0 +1,76 @@
+use anyhow::{Context, Result};
+use std::fs;
+use std::path::Path;
+use crate::{config, git, prompt};
+
+pub fn execute() -> Result<()> {
+    // Check if already initialized
+    if let Ok(_) = config::Config::from_config_file() {
+        anyhow::bail!("km is already initialized. Config exists at ~/.config/km/config.toml");
+    }
+
+    // Check git is installed
+    git::check_git_installed()
+        .context("git must be installed to use km")?;
+
+    // Prompt for notes path
+    let default_path = "~/notes";
+    let notes_path = prompt::prompt_user(
+        "Where should notes be stored?",
+        Some(default_path)
+    )?;
+    let notes_path = prompt::expand_tilde(&notes_path);
+
+    // Prompt for new or clone
+    let choice = prompt::prompt_choice(
+        "Create new repository or clone existing?",
+        &["new", "clone"]
+    )?;
+
+    match choice.as_str() {
+        "new" => create_new_repo(&notes_path)?,
+        "clone" => clone_repo(&notes_path)?,
+        _ => unreachable!(),
+    }
+
+    // Save config
+    let config = config::Config::new(&notes_path)?;
+    config.save_config_file()?;
+
+    println!("✓ Configuration saved");
+    println!("Ready! Try: km new \"My first note\"");
+
+    Ok(())
+}
+
+fn create_new_repo(notes_path: &str) -> Result<()> {
+    let path = Path::new(notes_path);
+
+    // Create directory if doesn't exist
+    fs::create_dir_all(path)
+        .context("Failed to create notes directory")?;
+    println!("✓ Notes directory created: {}", notes_path);
+
+    // Initialize git
+    git::init(path)?;
+    println!("✓ Git repository initialized");
+
+    // Check/set git user config
+    if !git::check_git_user_config(path)? {
+        let name = prompt::prompt_user("Git user name for commits", None)?;
+        let email = prompt::prompt_user("Git user email for commits", None)?;
+        git::set_git_user_config(path, &name, &email)?;
+        println!("✓ Git user configured");
+    }
+
+    Ok(())
+}
+
+fn clone_repo(notes_path: &str) -> Result<()> {
+    let url = prompt::prompt_user("Enter repository URL", None)?;
+
+    git::clone(&url, notes_path)?;
+    println!("✓ Repository cloned to: {}", notes_path);
+
+    Ok(())
+}

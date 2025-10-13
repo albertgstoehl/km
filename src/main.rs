@@ -12,6 +12,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Initialize km with configuration
+    Init,
+
     /// Create a new note
     New {
         /// Optional title for the note
@@ -80,6 +83,9 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
+        Commands::Init => {
+            commands::init::execute()?;
+        }
         Commands::New { title, no_sync } => {
             commands::new::execute(title, !no_sync)?;
         }
