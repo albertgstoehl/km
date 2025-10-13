@@ -167,6 +167,46 @@ impl Index {
 
         Ok(ids)
     }
+
+    pub fn get_outgoing_links(&self, source_id: &str) -> Result<Vec<(String, String)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT DISTINCT l.to_id,
+                    COALESCE(
+                        (SELECT substr(content, 1, 100) FROM notes WHERE id = l.to_id),
+                        '[Note not indexed]'
+                    ) as title
+             FROM links l
+             WHERE l.from_id = ?
+             ORDER BY l.to_id"
+        )?;
+
+        let links = stmt.query_map([source_id], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(links)
+    }
+
+    pub fn get_backlinks(&self, target_id: &str) -> Result<Vec<(String, String)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT DISTINCT l.from_id,
+                    COALESCE(
+                        (SELECT substr(content, 1, 100) FROM notes WHERE id = l.from_id),
+                        '[Note not indexed]'
+                    ) as title
+             FROM links l
+             WHERE l.to_id = ?
+             ORDER BY l.from_id DESC"
+        )?;
+
+        let backlinks = stmt.query_map([target_id], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(backlinks)
+    }
 }
 
 #[derive(Debug)]
