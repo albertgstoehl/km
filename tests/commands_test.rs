@@ -131,3 +131,62 @@ fn test_show_command_fuzzy_matching() {
     let result = km::matcher::find_note(&index, "nonexistent");
     assert!(result.is_err());
 }
+
+#[test]
+fn test_add_command_imports_file() {
+    let temp = TempDir::new().unwrap();
+    let notes_path = temp.path().join("notes");
+    fs::create_dir(&notes_path).unwrap();
+
+    let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+    config.ensure_directories().unwrap();
+
+    // Initialize git repo
+    std::process::Command::new("git")
+        .args(&["init"])
+        .current_dir(&notes_path)
+        .output()
+        .unwrap();
+
+    std::process::Command::new("git")
+        .args(&["config", "user.email", "test@test.com"])
+        .current_dir(&notes_path)
+        .output()
+        .unwrap();
+
+    std::process::Command::new("git")
+        .args(&["config", "user.name", "Test"])
+        .current_dir(&notes_path)
+        .output()
+        .unwrap();
+
+    // Create source file to import
+    let source_file = temp.path().join("import_me.md");
+    fs::write(&source_file, "# Imported Note\n\nThis is an imported note.").unwrap();
+
+    env::set_var("KM_NOTES_PATH", notes_path.to_str().unwrap());
+
+    // Import the file
+    let result = commands::add::execute(source_file.to_str().unwrap(), false);
+    assert!(result.is_ok());
+
+    // Verify note was imported with timestamp ID
+    let files: Vec<_> = fs::read_dir(&notes_path)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("md"))
+        .collect();
+
+    assert_eq!(files.len(), 1);
+    let imported_file = &files[0];
+    let filename = imported_file.file_name();
+    let filename_str = filename.to_str().unwrap();
+
+    // Check it's a timestamp-based filename
+    assert!(filename_str.len() == "YYYYMMDDHHMMSS.md".len());
+    assert!(filename_str.ends_with(".md"));
+
+    // Verify content was copied
+    let content = fs::read_to_string(imported_file.path()).unwrap();
+    assert_eq!(content, "# Imported Note\n\nThis is an imported note.");
+}
