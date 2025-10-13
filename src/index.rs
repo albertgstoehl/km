@@ -155,6 +155,18 @@ impl Index {
 
         Ok(notes)
     }
+
+    pub fn find_by_prefix(&self, prefix: &str) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id FROM notes WHERE id LIKE ?1 ORDER BY id"
+        )?;
+
+        let pattern = format!("{}%", prefix);
+        let ids = stmt.query_map(params![pattern], |row| row.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+
+        Ok(ids)
+    }
 }
 
 #[derive(Debug)]

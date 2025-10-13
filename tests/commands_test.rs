@@ -96,3 +96,38 @@ fn test_ls_command_lists_recent() {
     assert_eq!(notes[0].0, "20251013143200"); // Most recent first
     assert_eq!(notes[1].0, "20251013143100");
 }
+
+#[test]
+fn test_show_command_fuzzy_matching() {
+    let temp = TempDir::new().unwrap();
+    let notes_path = temp.path().join("notes");
+    fs::create_dir(&notes_path).unwrap();
+
+    let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+    config.ensure_directories().unwrap();
+
+    // Create test notes
+    fs::write(notes_path.join("20251013143000.md"), "# Exact Match Note").unwrap();
+    fs::write(notes_path.join("20251013143100.md"), "# Prefix Test").unwrap();
+    fs::write(notes_path.join("20251013143200.md"), "# Content contains 'fuzzy'").unwrap();
+
+    let mut index = km::index::Index::init(&config).unwrap();
+    let scanner = km::scanner::Scanner::new(&config);
+    scanner.rebuild_index(&mut index).unwrap();
+
+    // Test exact match
+    let result = km::matcher::find_note(&index, "20251013143000").unwrap();
+    assert_eq!(result, "20251013143000");
+
+    // Test prefix match
+    let result = km::matcher::find_note(&index, "202510131431").unwrap();
+    assert_eq!(result, "20251013143100");
+
+    // Test content search fallback
+    let result = km::matcher::find_note(&index, "fuzzy").unwrap();
+    assert_eq!(result, "20251013143200");
+
+    // Test no match
+    let result = km::matcher::find_note(&index, "nonexistent");
+    assert!(result.is_err());
+}
