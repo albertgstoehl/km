@@ -1,6 +1,14 @@
 use anyhow::{Context, Result};
 use std::path::PathBuf;
 use std::fs;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConfigFile {
+    pub notes_path: String,
+    pub auto_sync: bool,
+    pub git_remote: String,
+}
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -36,5 +44,49 @@ impl Config {
         let notes_path = std::env::var("KM_NOTES_PATH")
             .context("KM_NOTES_PATH environment variable not set")?;
         Self::new(&notes_path)
+    }
+
+    pub fn from_config_file() -> Result<Self> {
+        let config_dir = dirs::config_dir()
+            .ok_or_else(|| anyhow::anyhow!("Could not determine config directory"))?
+            .join("km");
+
+        let config_path = config_dir.join("config.toml");
+
+        if !config_path.exists() {
+            anyhow::bail!("km not initialized. Run 'km init' first.");
+        }
+
+        let contents = fs::read_to_string(&config_path)
+            .context("Failed to read config file")?;
+
+        let config_file: ConfigFile = toml::from_str(&contents)
+            .context("Failed to parse config file")?;
+
+        Self::new(&config_file.notes_path)
+    }
+
+    pub fn save_config_file(&self) -> Result<()> {
+        let config_dir = dirs::config_dir()
+            .ok_or_else(|| anyhow::anyhow!("Could not determine config directory"))?
+            .join("km");
+
+        fs::create_dir_all(&config_dir)
+            .context("Failed to create config directory")?;
+
+        let config_file = ConfigFile {
+            notes_path: self.notes_path.to_str().unwrap().to_string(),
+            auto_sync: self.auto_sync,
+            git_remote: self.git_remote.clone(),
+        };
+
+        let toml_string = toml::to_string_pretty(&config_file)
+            .context("Failed to serialize config")?;
+
+        let config_path = config_dir.join("config.toml");
+        fs::write(&config_path, toml_string)
+            .context("Failed to write config file")?;
+
+        Ok(())
     }
 }
