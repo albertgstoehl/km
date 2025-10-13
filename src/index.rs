@@ -142,6 +142,19 @@ impl Index {
             .optional()?;
         Ok(result)
     }
+
+    pub fn list_recent(&self, limit: usize) -> Result<Vec<(String, String)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, content FROM notes ORDER BY id DESC LIMIT ?1"
+        )?;
+
+        let notes = stmt.query_map(params![limit as i64], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(notes)
+    }
 }
 
 #[derive(Debug)]

@@ -71,3 +71,28 @@ fn test_find_command_searches_content() {
     assert!(results.iter().any(|r| r.id == "20251013143022"));
     assert!(results.iter().any(|r| r.id == "20251013143200"));
 }
+
+#[test]
+fn test_ls_command_lists_recent() {
+    let temp = TempDir::new().unwrap();
+    let notes_path = temp.path().join("notes");
+    fs::create_dir(&notes_path).unwrap();
+
+    let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+    config.ensure_directories().unwrap();
+
+    // Create test notes
+    fs::write(notes_path.join("20251013143000.md"), "# Old Note").unwrap();
+    fs::write(notes_path.join("20251013143100.md"), "# Middle Note").unwrap();
+    fs::write(notes_path.join("20251013143200.md"), "# Recent Note").unwrap();
+
+    let mut index = km::index::Index::init(&config).unwrap();
+    let scanner = km::scanner::Scanner::new(&config);
+    scanner.rebuild_index(&mut index).unwrap();
+
+    let notes = index.list_recent(2).unwrap();
+
+    assert_eq!(notes.len(), 2);
+    assert_eq!(notes[0].0, "20251013143200"); // Most recent first
+    assert_eq!(notes[1].0, "20251013143100");
+}
