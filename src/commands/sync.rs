@@ -1,5 +1,13 @@
 use anyhow::Result;
+use crate::{config, git};
 
 pub fn execute() -> Result<()> {
-    unimplemented!("sync command not yet implemented")
+    let config = config::Config::from_env()?;
+    config.ensure_directories()?;
+
+    println!("Syncing notes...");
+    git::sync(&config.notes_path)?;
+    println!("Sync complete.");
+
+    Ok(())
 }
