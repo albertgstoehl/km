@@ -107,4 +107,11 @@ impl Index {
 
         Ok(links)
     }
+
+    pub fn clear(&mut self) -> Result<()> {
+        self.conn.execute("DELETE FROM notes", [])?;
+        self.conn.execute("DELETE FROM links", [])?;
+        self.conn.execute("DELETE FROM notes_fts", [])?;
+        Ok(())
+    }
 }
