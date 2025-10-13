@@ -1,6 +1,19 @@
 use anyhow::{Context, Result};
 use rusqlite::{Connection, params};
 use crate::config::Config;
+use regex::Regex;
+use std::collections::HashSet;
+
+pub fn extract_links(content: &str) -> Vec<String> {
+    let re = Regex::new(r"\[\[(\d{14})\]\]").unwrap();
+    let mut links = HashSet::new();
+
+    for cap in re.captures_iter(content) {
+        links.insert(cap[1].to_string());
+    }
+
+    links.into_iter().collect()
+}
 
 pub struct Index {
     conn: Connection,
@@ -72,6 +85,26 @@ impl Index {
             params![id],
         )?;
 
+        // Extract and store links
+        let links = extract_links(content);
+        for to_id in links {
+            self.conn.execute(
+                "INSERT OR IGNORE INTO links (from_id, to_id) VALUES (?1, ?2)",
+                params![id, to_id],
+            )?;
+        }
+
         Ok(())
+    }
+
+    pub fn get_links_from(&self, id: &str) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT to_id FROM links WHERE from_id = ?1"
+        )?;
+
+        let links = stmt.query_map(params![id], |row| row.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+
+        Ok(links)
     }
 }
