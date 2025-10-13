@@ -7,3 +7,4 @@ pub mod lit;
 pub mod sync;
 pub mod reindex;
 pub mod init;
+pub mod graph;

@@ -15,6 +15,12 @@ enum Commands {
     /// Initialize km with configuration
     Init,
 
+    /// Browse note graph interactively
+    Graph {
+        /// Starting note ID (defaults to most recent)
+        note: Option<String>,
+    },
+
     /// Create a new note
     New {
         /// Optional title for the note
@@ -85,6 +91,9 @@ fn main() -> Result<()> {
     match cli.command {
         Commands::Init => {
             commands::init::execute()?;
+        }
+        Commands::Graph { note } => {
+            commands::graph::execute(note)?;
         }
         Commands::New { title, no_sync } => {
             commands::new::execute(title, !no_sync)?;
