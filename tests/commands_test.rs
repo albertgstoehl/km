@@ -44,3 +44,30 @@ fn test_new_command_creates_note() {
 
     assert_eq!(files.len(), 1);
 }
+
+#[test]
+fn test_find_command_searches_content() {
+    let temp = TempDir::new().unwrap();
+    let notes_path = temp.path().join("notes");
+    fs::create_dir(&notes_path).unwrap();
+
+    let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+    config.ensure_directories().unwrap();
+
+    // Create test notes
+    fs::write(notes_path.join("20251013143022.md"), "# Luhmann\n\nDiscusses branching system").unwrap();
+    fs::write(notes_path.join("20251013143100.md"), "# Schmidt\n\nAnalyzes card index").unwrap();
+    fs::write(notes_path.join("20251013143200.md"), "# Note\n\nMentions Luhmann's approach").unwrap();
+
+    // Build index
+    let mut index = km::index::Index::init(&config).unwrap();
+    let scanner = km::scanner::Scanner::new(&config);
+    scanner.rebuild_index(&mut index).unwrap();
+
+    // Search
+    let results = index.search("Luhmann").unwrap();
+
+    assert_eq!(results.len(), 2);
+    assert!(results.iter().any(|r| r.id == "20251013143022"));
+    assert!(results.iter().any(|r| r.id == "20251013143200"));
+}

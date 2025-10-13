@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, params, OptionalExtension};
 use crate::config::Config;
 use regex::Regex;
 use std::collections::HashSet;
@@ -114,4 +114,39 @@ impl Index {
         self.conn.execute("DELETE FROM notes_fts", [])?;
         Ok(())
     }
+
+    pub fn search(&self, query: &str) -> Result<Vec<SearchResult>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT notes.id, notes.content, snippet(notes_fts, 1, '**', '**', '...', 40) as snippet
+             FROM notes_fts
+             JOIN notes ON notes.id = notes_fts.id
+             WHERE notes_fts MATCH ?1
+             ORDER BY rank"
+        )?;
+
+        let results = stmt.query_map(params![query], |row| {
+            Ok(SearchResult {
+                id: row.get(0)?,
+                content: row.get(1)?,
+                snippet: row.get(2)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(results)
+    }
+
+    pub fn get_note(&self, id: &str) -> Result<Option<String>> {
+        let mut stmt = self.conn.prepare("SELECT content FROM notes WHERE id = ?1")?;
+        let result = stmt.query_row(params![id], |row| row.get(0))
+            .optional()?;
+        Ok(result)
+    }
+}
+
+#[derive(Debug)]
+pub struct SearchResult {
+    pub id: String,
+    pub content: String,
+    pub snippet: String,
 }
