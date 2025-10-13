@@ -6,6 +6,7 @@ use crate::{config, types, index, git};
 pub fn execute(file_path: &str, sync: bool) -> Result<()> {
     let config = config::Config::from_config_file()?;
     config.ensure_directories()?;
+    config.ensure_git_initialized()?;
 
     let source_path = Path::new(file_path);
     if !source_path.exists() {

@@ -6,6 +6,7 @@ use crate::{config, types, index, git};
 pub fn execute(title: Option<String>, sync: bool) -> Result<()> {
     let config = config::Config::from_config_file()?;
     config.ensure_directories()?;
+    config.ensure_git_initialized()?;
 
     let note_id = types::generate_timestamp_id();
     let filename = format!("{}.md", note_id);

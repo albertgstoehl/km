@@ -83,4 +83,15 @@ impl Config {
 
         Ok(())
     }
+
+    pub fn ensure_git_initialized(&self) -> Result<()> {
+        let git_dir = self.notes_path.join(".git");
+        if !git_dir.exists() {
+            anyhow::bail!(
+                "Git repository not found at {}. Run 'km init' to set up.",
+                self.notes_path.display()
+            );
+        }
+        Ok(())
+    }
 }
