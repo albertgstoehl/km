@@ -31,4 +31,10 @@ impl Config {
             .context("Failed to create .km directory")?;
         Ok(())
     }
+
+    pub fn from_env() -> Result<Self> {
+        let notes_path = std::env::var("KM_NOTES_PATH")
+            .context("KM_NOTES_PATH environment variable not set")?;
+        Self::new(&notes_path)
+    }
 }

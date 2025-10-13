@@ -1,7 +1,6 @@
 use clap::{Parser, Subcommand};
 use anyhow::Result;
-
-mod commands;
+use km::commands;
 
 #[derive(Parser)]
 #[command(name = "km")]
