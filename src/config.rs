@@ -40,12 +40,6 @@ impl Config {
         Ok(())
     }
 
-    pub fn from_env() -> Result<Self> {
-        let notes_path = std::env::var("KM_NOTES_PATH")
-            .context("KM_NOTES_PATH environment variable not set")?;
-        Self::new(&notes_path)
-    }
-
     pub fn from_config_file() -> Result<Self> {
         let config_dir = dirs::config_dir()
             .ok_or_else(|| anyhow::anyhow!("Could not determine config directory"))?

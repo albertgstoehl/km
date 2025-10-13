@@ -4,7 +4,7 @@ use std::path::Path;
 use crate::{config, types, index, git};
 
 pub fn execute(file_path: &str, sync: bool) -> Result<()> {
-    let config = config::Config::from_env()?;
+    let config = config::Config::from_config_file()?;
     config.ensure_directories()?;
 
     let source_path = Path::new(file_path);

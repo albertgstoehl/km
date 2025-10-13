@@ -2,7 +2,7 @@ use anyhow::Result;
 use crate::{config, index, scanner};
 
 pub fn execute(query: &str) -> Result<()> {
-    let config = config::Config::from_env()?;
+    let config = config::Config::from_config_file()?;
     config.ensure_directories()?;
 
     let mut index = index::Index::init(&config)?;

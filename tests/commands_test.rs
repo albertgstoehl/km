@@ -1,8 +1,17 @@
 use std::fs;
 use std::env;
+use std::path::Path;
 use tempfile::TempDir;
 use km::config::Config;
 use km::commands;
+
+fn setup_test_config(notes_path: &Path) {
+    let home = notes_path.parent().unwrap();
+    env::set_var("HOME", home.to_str().unwrap());
+
+    let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+    config.save_config_file().unwrap();
+}
 
 #[test]
 fn test_new_command_creates_note() {
@@ -29,7 +38,7 @@ fn test_new_command_creates_note() {
         .output()
         .unwrap();
 
-    env::set_var("KM_NOTES_PATH", notes_path.to_str().unwrap());
+    setup_test_config(&notes_path);
     env::set_var("EDITOR", "true"); // Use 'true' command as no-op editor
 
     let result = commands::new::execute(Some("Test Note".to_string()), false);
@@ -164,7 +173,7 @@ fn test_add_command_imports_file() {
     let source_file = temp.path().join("import_me.md");
     fs::write(&source_file, "# Imported Note\n\nThis is an imported note.").unwrap();
 
-    env::set_var("KM_NOTES_PATH", notes_path.to_str().unwrap());
+    setup_test_config(&notes_path);
 
     // Import the file
     let result = commands::add::execute(source_file.to_str().unwrap(), false);
@@ -227,7 +236,7 @@ fn test_lit_command_creates_literature_note() {
     let scanner = km::scanner::Scanner::new(&config);
     scanner.rebuild_index(&mut index).unwrap();
 
-    env::set_var("KM_NOTES_PATH", notes_path.to_str().unwrap());
+    setup_test_config(&notes_path);
     env::set_var("EDITOR", "true"); // Use 'true' command as no-op editor
 
     // Create literature note linked to existing note
@@ -273,7 +282,7 @@ fn test_reindex_command_rebuilds_index() {
     fs::write(notes_path.join("20251013143000.md"), "# Note A").unwrap();
     fs::write(notes_path.join("20251013143100.md"), "# Note B").unwrap();
 
-    env::set_var("KM_NOTES_PATH", notes_path.to_str().unwrap());
+    setup_test_config(&notes_path);
 
     // Reindex should succeed
     let result = commands::reindex::execute();
@@ -312,7 +321,7 @@ fn test_sync_command_executes() {
     let config = Config::new(notes_path.to_str().unwrap()).unwrap();
     config.ensure_directories().unwrap();
 
-    env::set_var("KM_NOTES_PATH", notes_path.to_str().unwrap());
+    setup_test_config(&notes_path);
 
     // Sync will fail (no remote), but shouldn't panic
     let result = commands::sync::execute();
