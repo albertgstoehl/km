@@ -15,13 +15,13 @@ pub fn check_git_installed() -> Result<()> {
 
 pub fn commit(repo_path: &Path, file: &str, message: &str) -> Result<()> {
     Command::new("git")
-        .args(&["add", file])
+        .args(["add", file])
         .current_dir(repo_path)
         .output()
         .context("Failed to git add")?;
 
     let output = Command::new("git")
-        .args(&["commit", "-m", message])
+        .args(["commit", "-m", message])
         .current_dir(repo_path)
         .output()
         .context("Failed to git commit")?;
@@ -37,14 +37,14 @@ pub fn commit(repo_path: &Path, file: &str, message: &str) -> Result<()> {
 pub fn sync(repo_path: &Path) -> Result<()> {
     // Check if remote branch exists by trying to fetch
     let _fetch_output = Command::new("git")
-        .args(&["fetch"])
+        .args(["fetch"])
         .current_dir(repo_path)
         .output()
         .context("Failed to git fetch")?;
 
     // Get current branch name
     let branch_output = Command::new("git")
-        .args(&["rev-parse", "--abbrev-ref", "HEAD"])
+        .args(["rev-parse", "--abbrev-ref", "HEAD"])
         .current_dir(repo_path)
         .output()
         .context("Failed to get current branch")?;
@@ -53,7 +53,7 @@ pub fn sync(repo_path: &Path) -> Result<()> {
 
     // Check if remote branch exists
     let remote_check = Command::new("git")
-        .args(&["rev-parse", &format!("origin/{}", current_branch)])
+        .args(["rev-parse", &format!("origin/{}", current_branch)])
         .current_dir(repo_path)
         .output();
 
@@ -62,7 +62,7 @@ pub fn sync(repo_path: &Path) -> Result<()> {
     if remote_exists {
         // Pull with rebase if remote branch exists
         let output = Command::new("git")
-            .args(&["pull", "--rebase"])
+            .args(["pull", "--rebase"])
             .current_dir(repo_path)
             .output()
             .context("Failed to git pull")?;
@@ -96,7 +96,7 @@ pub fn sync(repo_path: &Path) -> Result<()> {
 
 pub fn check_git_user_config(repo_path: &Path) -> Result<bool> {
     let output = Command::new("git")
-        .args(&["config", "user.name"])
+        .args(["config", "user.name"])
         .current_dir(repo_path)
         .output()?;
 
@@ -105,12 +105,12 @@ pub fn check_git_user_config(repo_path: &Path) -> Result<bool> {
 
 pub fn set_git_user_config(repo_path: &Path, name: &str, email: &str) -> Result<()> {
     Command::new("git")
-        .args(&["config", "user.name", name])
+        .args(["config", "user.name", name])
         .current_dir(repo_path)
         .output()?;
 
     Command::new("git")
-        .args(&["config", "user.email", email])
+        .args(["config", "user.email", email])
         .current_dir(repo_path)
         .output()?;
 
@@ -133,7 +133,7 @@ pub fn init(repo_path: &Path) -> Result<()> {
 
 pub fn clone(url: &str, dest_path: &str) -> Result<()> {
     let output = Command::new("git")
-        .args(&["clone", url, dest_path])
+        .args(["clone", url, dest_path])
         .output()
         .context("Failed to run git clone")?;
 

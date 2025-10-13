@@ -5,7 +5,7 @@ use crate::{config, git, prompt};
 
 pub fn execute() -> Result<()> {
     // Check if already initialized
-    if let Ok(_) = config::Config::from_config_file() {
+    if config::Config::from_config_file().is_ok() {
         anyhow::bail!("km is already initialized. Config exists at ~/.config/km/config.toml");
     }
 
@@ -101,7 +101,7 @@ fn clone_repo(notes_path: &str) -> Result<()> {
     if url.starts_with("https://") {
         use std::process::Command;
         let _ = Command::new("git")
-            .args(&["config", "--global", "credential.helper", "store"])
+            .args(["config", "--global", "credential.helper", "store"])
             .output();
         println!("✓ Git credential storage enabled (credentials will be saved after first use)");
         println!("  Note: You'll be prompted for credentials on first sync");
@@ -110,14 +110,14 @@ fn clone_repo(notes_path: &str) -> Result<()> {
     // Set up branch tracking
     use std::process::Command;
     let output = Command::new("git")
-        .args(&["rev-parse", "--abbrev-ref", "HEAD"])
+        .args(["rev-parse", "--abbrev-ref", "HEAD"])
         .current_dir(path)
         .output()?;
 
     if output.status.success() {
         let current_branch = String::from_utf8_lossy(&output.stdout).trim().to_string();
         let _ = Command::new("git")
-            .args(&["branch", &format!("--set-upstream-to=origin/{}", current_branch), &current_branch])
+            .args(["branch", &format!("--set-upstream-to=origin/{}", current_branch), &current_branch])
             .current_dir(path)
             .output();
     }

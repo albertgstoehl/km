@@ -46,7 +46,7 @@ git_remote = "origin"
 
     let config = Config::from_config_file().unwrap();
     assert_eq!(config.notes_path.to_str().unwrap(), "/tmp/test-notes");
-    assert_eq!(config.auto_sync, true);
+    assert!(config.auto_sync);
 }
 
 #[test]

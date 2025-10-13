@@ -21,19 +21,19 @@ fn test_new_command_creates_note() {
 
     // Initialize git repo
     std::process::Command::new("git")
-        .args(&["init"])
+        .args(["init"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
 
     std::process::Command::new("git")
-        .args(&["config", "user.email", "test@test.com"])
+        .args(["config", "user.email", "test@test.com"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
 
     std::process::Command::new("git")
-        .args(&["config", "user.name", "Test"])
+        .args(["config", "user.name", "Test"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
@@ -152,19 +152,19 @@ fn test_add_command_imports_file() {
 
     // Initialize git repo
     std::process::Command::new("git")
-        .args(&["init"])
+        .args(["init"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
 
     std::process::Command::new("git")
-        .args(&["config", "user.email", "test@test.com"])
+        .args(["config", "user.email", "test@test.com"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
 
     std::process::Command::new("git")
-        .args(&["config", "user.name", "Test"])
+        .args(["config", "user.name", "Test"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
@@ -211,19 +211,19 @@ fn test_lit_command_creates_literature_note() {
 
     // Initialize git repo
     std::process::Command::new("git")
-        .args(&["init"])
+        .args(["init"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
 
     std::process::Command::new("git")
-        .args(&["config", "user.email", "test@test.com"])
+        .args(["config", "user.email", "test@test.com"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
 
     std::process::Command::new("git")
-        .args(&["config", "user.name", "Test"])
+        .args(["config", "user.name", "Test"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
@@ -301,19 +301,19 @@ fn test_sync_command_executes() {
 
     // Initialize git repo
     std::process::Command::new("git")
-        .args(&["init"])
+        .args(["init"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
 
     std::process::Command::new("git")
-        .args(&["config", "user.email", "test@test.com"])
+        .args(["config", "user.email", "test@test.com"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
 
     std::process::Command::new("git")
-        .args(&["config", "user.name", "Test"])
+        .args(["config", "user.name", "Test"])
         .current_dir(&notes_path)
         .output()
         .unwrap();
