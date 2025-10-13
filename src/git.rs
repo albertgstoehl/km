@@ -2,6 +2,17 @@ use anyhow::{Context, Result};
 use std::path::Path;
 use std::process::Command;
 
+pub fn check_git_installed() -> Result<()> {
+    let output = Command::new("git")
+        .arg("--version")
+        .output();
+
+    match output {
+        Ok(out) if out.status.success() => Ok(()),
+        _ => anyhow::bail!("git is not installed or not in PATH"),
+    }
+}
+
 pub fn commit(repo_path: &Path, file: &str, message: &str) -> Result<()> {
     Command::new("git")
         .args(&["add", file])
@@ -47,6 +58,29 @@ pub fn sync(repo_path: &Path) -> Result<()> {
         let stderr = String::from_utf8_lossy(&output.stderr);
         anyhow::bail!("Git push failed: {}", stderr);
     }
+
+    Ok(())
+}
+
+pub fn check_git_user_config(repo_path: &Path) -> Result<bool> {
+    let output = Command::new("git")
+        .args(&["config", "user.name"])
+        .current_dir(repo_path)
+        .output()?;
+
+    Ok(output.status.success() && !output.stdout.is_empty())
+}
+
+pub fn set_git_user_config(repo_path: &Path, name: &str, email: &str) -> Result<()> {
+    Command::new("git")
+        .args(&["config", "user.name", name])
+        .current_dir(repo_path)
+        .output()?;
+
+    Command::new("git")
+        .args(&["config", "user.email", email])
+        .current_dir(repo_path)
+        .output()?;
 
     Ok(())
 }
