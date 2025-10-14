@@ -21,10 +21,57 @@ pub fn execute(query: &str) -> Result<()> {
         return Ok(());
     }
 
-    for result in results {
-        let first_line = result.content.lines().next().unwrap_or("");
-        println!("{} | {} | {}", result.id, first_line, result.snippet);
+    println!("Found {} notes:\n", results.len());
+
+    for (i, result) in results.iter().enumerate() {
+        // Extract clean title (first # heading)
+        let title = extract_title(&result.content);
+
+        // Clean snippet (remove markdown formatting)
+        let clean_snippet = clean_markdown_snippet(&result.snippet);
+
+        println!("{}. [{}] {}", i + 1, result.id, title);
+        println!("   {}...\n", clean_snippet);
     }
 
     Ok(())
+}
+
+fn extract_title(content: &str) -> String {
+    // Find first # heading
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("# ") {
+            return trimmed.trim_start_matches("# ").to_string();
+        }
+    }
+    "Untitled".to_string()
+}
+
+fn clean_markdown_snippet(snippet: &str) -> String {
+    // Remove markdown formatting: **, __, #, etc.
+    let mut cleaned = snippet.to_string();
+
+    // Remove bold
+    cleaned = cleaned.replace("**", "");
+
+    // Remove italic
+    cleaned = cleaned.replace("__", "");
+    cleaned = cleaned.replace("_", "");
+
+    // Remove headings
+    cleaned = cleaned.replace("# ", "");
+    cleaned = cleaned.replace("## ", "");
+    cleaned = cleaned.replace("### ", "");
+
+    // Collapse multiple spaces
+    let words: Vec<&str> = cleaned.split_whitespace().collect();
+    let result = words.join(" ");
+
+    // Truncate if too long
+    if result.len() > 80 {
+        format!("{}...", &result[..77])
+    } else {
+        result
+    }
 }
