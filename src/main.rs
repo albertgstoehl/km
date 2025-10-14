@@ -44,7 +44,19 @@ enum Commands {
     /// Search notes by content
     Find {
         /// Search query
-        query: String,
+        query: Option<String>,
+
+        /// Show only orphaned notes (no links in or out)
+        #[arg(long)]
+        orphaned: bool,
+
+        /// Show only top-level notes (has backlinks, no outgoing)
+        #[arg(long)]
+        top_level: bool,
+
+        /// Show only starter notes (has outgoing, no backlinks)
+        #[arg(long)]
+        starter: bool,
     },
 
     /// Show a specific note
@@ -101,8 +113,8 @@ fn main() -> Result<()> {
         Commands::Add { file, no_sync } => {
             commands::add::execute(&file, !no_sync)?;
         }
-        Commands::Find { query } => {
-            commands::find::execute(&query)?;
+        Commands::Find { query, orphaned, top_level, starter } => {
+            commands::find::execute(query.as_deref(), orphaned, top_level, starter)?;
         }
         Commands::Show { note } => {
             commands::show::execute(&note)?;

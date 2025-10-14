@@ -1,7 +1,7 @@
 use anyhow::Result;
 use crate::{config, index, scanner};
 
-pub fn execute(query: &str) -> Result<()> {
+pub fn execute(query: Option<&str>, orphaned: bool, top_level: bool, starter: bool) -> Result<()> {
     let config = config::Config::from_config_file()?;
     config.ensure_directories()?;
 
@@ -13,6 +13,29 @@ pub fn execute(query: &str) -> Result<()> {
         let scanner = scanner::Scanner::new(&config);
         scanner.rebuild_index(&mut index)?;
     }
+
+    // Handle structure queries
+    if orphaned {
+        let notes = index.find_orphaned()?;
+        display_structure_results("orphaned notes", &notes);
+        return Ok(());
+    } else if top_level {
+        let notes = index.find_top_level()?;
+        display_structure_results("top-level notes", &notes);
+        return Ok(());
+    } else if starter {
+        let notes = index.find_starter()?;
+        display_structure_results("starter notes", &notes);
+        return Ok(());
+    }
+
+    // Handle search query
+    let query = match query {
+        Some(q) => q,
+        None => {
+            anyhow::bail!("Provide a search query or use --orphaned, --top-level, or --starter");
+        }
+    };
 
     let results = index.search(query)?;
 
@@ -35,6 +58,20 @@ pub fn execute(query: &str) -> Result<()> {
     }
 
     Ok(())
+}
+
+fn display_structure_results(category: &str, notes: &[(String, String)]) {
+    if notes.is_empty() {
+        println!("No {} found", category);
+        return;
+    }
+
+    println!("Found {} {}:\n", notes.len(), category);
+
+    for (i, (id, content)) in notes.iter().enumerate() {
+        let title = extract_title(content);
+        println!("{}. [{}] {}", i + 1, id, title);
+    }
 }
 
 fn extract_title(content: &str) -> String {
