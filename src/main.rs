@@ -45,6 +45,10 @@ enum Commands {
     Find {
         /// Search query
         query: String,
+
+        /// Interactive mode with TUI
+        #[arg(short = 'i', long)]
+        interactive: bool,
     },
 
     /// Show a specific note
@@ -101,8 +105,8 @@ fn main() -> Result<()> {
         Commands::Add { file, no_sync } => {
             commands::add::execute(&file, !no_sync)?;
         }
-        Commands::Find { query } => {
-            commands::find::execute(&query)?;
+        Commands::Find { query, interactive } => {
+            commands::find::execute(&query, interactive)?;
         }
         Commands::Show { note } => {
             commands::show::execute(&note)?;
