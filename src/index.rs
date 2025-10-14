@@ -276,6 +276,49 @@ impl Index {
 
         Ok(count as usize)
     }
+
+    /// Search notes by vector similarity
+    pub fn vector_search(&self, query_embedding: &[f32], limit: usize) -> Result<Vec<VectorSearchResult>> {
+        // Convert embedding to bytes
+        let query_bytes = bytemuck::cast_slice(query_embedding);
+
+        // Use sqlite-vec KNN search
+        let mut stmt = self.conn.prepare(
+            "SELECT note_id, distance
+             FROM vec_notes
+             WHERE embedding MATCH ?
+             ORDER BY distance
+             LIMIT ?",
+        )?;
+
+        let results = stmt.query_map(params![query_bytes, limit], |row| {
+            let note_id: String = row.get(0)?;
+            let distance: f32 = row.get(1)?;
+
+            // sqlite-vec returns L2 distance where lower = more similar
+            // Convert to similarity score where higher = more similar
+            let similarity = -distance;
+
+            Ok((note_id, similarity))
+        })?;
+
+        let mut search_results = Vec::new();
+
+        for result in results {
+            let (note_id, similarity) = result?;
+
+            // Get note content
+            if let Some(content) = self.get_note(&note_id)? {
+                search_results.push(VectorSearchResult {
+                    note_id,
+                    content,
+                    similarity,
+                });
+            }
+        }
+
+        Ok(search_results)
+    }
 }
 
 #[derive(Debug)]
@@ -283,6 +326,13 @@ pub struct SearchResult {
     pub id: String,
     pub content: String,
     pub snippet: String,
+}
+
+#[derive(Debug)]
+pub struct VectorSearchResult {
+    pub note_id: String,
+    pub content: String,
+    pub similarity: f32,
 }
 
 #[cfg(test)]
@@ -315,5 +365,33 @@ mod tests {
 
         assert!(index.has_embedding("test123").unwrap());
         assert_eq!(index.count_embeddings().unwrap(), 1);
+    }
+
+    #[test]
+    fn test_vector_search() {
+        let (mut index, _temp_dir) = create_test_index();
+
+        // Add test notes
+        index.add_note("note1", "Content 1").unwrap();
+        index.add_note("note2", "Content 2").unwrap();
+
+        // Store some test embeddings
+        let emb1 = vec![1.0; 384];
+        let emb2 = vec![0.5; 384];
+
+        index.store_embedding("note1", &emb1).unwrap();
+        index.store_embedding("note2", &emb2).unwrap();
+
+        // Search with query similar to emb1
+        let query = vec![0.9; 384];
+        let results = index.vector_search(&query, 2).unwrap();
+
+        // Should return results
+        assert_eq!(results.len(), 2);
+
+        // Results should be ordered by similarity (higher = more similar)
+        // note1 (1.0) should be more similar to query (0.9) than note2 (0.5)
+        assert_eq!(results[0].note_id, "note1");
+        assert!(results[0].similarity > results[1].similarity);
     }
 }
