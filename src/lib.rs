@@ -7,3 +7,4 @@ pub mod matcher;
 pub mod commands;
 pub mod prompt;
 pub mod graph;
+pub mod find_tui;
