@@ -82,7 +82,7 @@ pub fn execute(
     Ok(())
 }
 
-fn run_interactive(results: Vec<crate::index::SearchResult>, index: &crate::index::Index) -> Result<()> {
+pub fn run_interactive(results: Vec<crate::index::SearchResult>, index: &crate::index::Index) -> Result<()> {
     let mut app = FindApp::new(results);
 
     // Setup terminal

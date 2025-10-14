@@ -5,10 +5,10 @@ pub fn execute(query: &str, limit: usize, interactive: bool) -> Result<()> {
     let config = config::Config::from_config_file()?;
     config.ensure_directories()?;
 
-    let index = index::Index::init(&config)?;
+    let index_db = index::Index::init(&config)?;
 
     // Check if embeddings exist
-    let embedding_count = index.count_embeddings()?;
+    let embedding_count = index_db.count_embeddings()?;
     if embedding_count == 0 {
         println!("No embeddings found. Run 'km reindex' to generate embeddings.");
         return Ok(());
@@ -20,7 +20,7 @@ pub fn execute(query: &str, limit: usize, interactive: bool) -> Result<()> {
     let query_embedding = embeddings::generate_embedding(query)?;
 
     // Search
-    let results = index.vector_search(&query_embedding, limit)?;
+    let results = index_db.vector_search(&query_embedding, limit)?;
 
     if results.is_empty() {
         println!("No notes found");
@@ -28,9 +28,17 @@ pub fn execute(query: &str, limit: usize, interactive: bool) -> Result<()> {
     }
 
     if interactive {
-        // TODO: Implement interactive mode (similar to find -i)
-        println!("Interactive mode coming soon!");
-        print_results(&results);
+        // Convert to SearchResult format for TUI
+        let search_results: Vec<crate::index::SearchResult> = results
+            .iter()
+            .map(|r| crate::index::SearchResult {
+                id: r.note_id.clone(),
+                content: r.content.clone(),
+                snippet: r.content.lines().take(3).collect::<Vec<_>>().join(" "),
+            })
+            .collect();
+
+        crate::commands::find::run_interactive(search_results, &index_db)?;
     } else {
         print_results(&results);
     }
