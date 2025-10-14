@@ -129,6 +129,7 @@ impl Index {
         self.conn.execute("DELETE FROM notes", [])?;
         self.conn.execute("DELETE FROM links", [])?;
         self.conn.execute("DELETE FROM notes_fts", [])?;
+        self.conn.execute("DELETE FROM vec_notes", [])?;
         Ok(())
     }
 

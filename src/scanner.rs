@@ -40,13 +40,31 @@ impl<'a> Scanner<'a> {
     pub fn rebuild_index(&self, index: &mut Index) -> Result<()> {
         index.clear()?;
 
-        let notes = self.scan_notes()?;
+        let note_files = self.scan_notes()?;
+        println!("Found {} notes", note_files.len());
 
-        for (id, path) in notes {
+        // First pass: Add notes to index
+        let mut notes_data = Vec::new();
+        for (id, path) in note_files {
             let content = fs::read_to_string(&path)
                 .with_context(|| format!("Failed to read note {}", id))?;
 
             index.add_note(&id, &content)?;
+            notes_data.push((id.to_string(), content));
+        }
+
+        // Second pass: Generate and store embeddings
+        if !notes_data.is_empty() {
+            println!("Generating embeddings...");
+
+            let texts: Vec<&str> = notes_data.iter().map(|(_, content)| content.as_str()).collect();
+            let embeddings = crate::embeddings::generate_embeddings_batch(texts)?;
+
+            for ((id, _), embedding) in notes_data.iter().zip(embeddings.iter()) {
+                index.store_embedding(id, embedding)?;
+            }
+
+            println!("✓ Indexed {} notes with embeddings", notes_data.len());
         }
 
         Ok(())
