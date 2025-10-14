@@ -1,0 +1,65 @@
+use anyhow::Result;
+use crate::{config, embeddings, index};
+
+pub fn execute(query: &str, limit: usize, interactive: bool) -> Result<()> {
+    let config = config::Config::from_config_file()?;
+    config.ensure_directories()?;
+
+    let index = index::Index::init(&config)?;
+
+    // Check if embeddings exist
+    let embedding_count = index.count_embeddings()?;
+    if embedding_count == 0 {
+        println!("No embeddings found. Run 'km reindex' to generate embeddings.");
+        return Ok(());
+    }
+
+    println!("Searching {} notes...", embedding_count);
+
+    // Generate query embedding
+    let query_embedding = embeddings::generate_embedding(query)?;
+
+    // Search
+    let results = index.vector_search(&query_embedding, limit)?;
+
+    if results.is_empty() {
+        println!("No notes found");
+        return Ok(());
+    }
+
+    if interactive {
+        // TODO: Implement interactive mode (similar to find -i)
+        println!("Interactive mode coming soon!");
+        print_results(&results);
+    } else {
+        print_results(&results);
+    }
+
+    Ok(())
+}
+
+fn print_results(results: &[index::VectorSearchResult]) {
+    println!("\nFound {} notes:\n", results.len());
+
+    for (i, result) in results.iter().enumerate() {
+        let title = extract_title(&result.content);
+        let similarity_pct = (result.similarity * 100.0).abs() as u32;
+
+        println!("{}. [{}] {} ({}% match)",
+            i + 1,
+            result.note_id,
+            title,
+            similarity_pct
+        );
+    }
+}
+
+fn extract_title(content: &str) -> String {
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("# ") {
+            return trimmed.trim_start_matches("# ").to_string();
+        }
+    }
+    "Untitled".to_string()
+}

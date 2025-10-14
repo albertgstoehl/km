@@ -83,6 +83,20 @@ enum Commands {
 
     /// Force rebuild of search index
     Reindex,
+
+    /// Semantic/vector search
+    Vector {
+        /// Search query
+        query: String,
+
+        /// Maximum results to return
+        #[arg(short = 'l', long, default_value = "10")]
+        limit: usize,
+
+        /// Interactive mode with TUI
+        #[arg(short = 'i', long)]
+        interactive: bool,
+    },
 }
 
 fn main() -> Result<()> {
@@ -118,6 +132,9 @@ fn main() -> Result<()> {
         }
         Commands::Reindex => {
             commands::reindex::execute()?;
+        }
+        Commands::Vector { query, limit, interactive } => {
+            commands::vector::execute(&query, limit, interactive)?;
         }
     }
 
