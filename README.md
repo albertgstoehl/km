@@ -6,6 +6,7 @@ A minimal Zettelkasten-style knowledge management system implemented in Rust.
 
 - **Timestamp-based IDs**: Notes use `YYYYMMDDHHmmss.md` format for natural chronological ordering
 - **Full-text search**: SQLite FTS5 index for fast content search with numbered results and clean snippets
+- **Semantic search**: AI-powered vector search to find conceptually similar notes (using local embeddings)
 - **Graph structure queries**: Find orphaned, top-level, or starter notes to analyze your knowledge graph
 - **Interactive graph browser**: TUI for visually exploring note connections
 - **Fuzzy note matching**: Find notes by exact ID, prefix, or content search
@@ -83,6 +84,25 @@ km find --starter      # Find notes with only outgoing links (entry points)
 
 These structure queries help you analyze your knowledge graph and find notes that may need more connections.
 
+### Semantic/Vector search
+
+```bash
+km vector "<CONCEPT>"
+```
+
+Search notes by semantic meaning rather than exact keywords. Uses AI embeddings to find conceptually similar notes.
+
+**Examples:**
+```bash
+km vector "authentication patterns"           # Find notes about auth concepts
+km vector "zettelkasten workflow" --limit 5   # Limit results
+km vector "machine learning" -i               # Interactive TUI mode
+```
+
+**First run:** The embedding model (~23MB) will be downloaded automatically from HuggingFace and cached locally.
+
+**How it works:** Vector search finds notes based on meaning, not just matching words. For example, searching for "authentication" will also find notes about "login", "credentials", and "security" even if they don't contain the exact word "authentication".
+
 ### Browse note graph
 
 ```bash
@@ -140,15 +160,26 @@ Pull and push notes to git remote.
 km reindex
 ```
 
-Force rebuild of the SQLite search index from markdown files.
+Force rebuild of the SQLite search index from markdown files. Also generates embeddings for all notes for semantic search.
 
 ## Architecture
 
 - **Markdown files**: Source of truth, stored in configured notes directory
 - **SQLite index**: `.km/index.db` for fast search and metadata
+- **FTS5 search**: Full-text keyword search (`km find`)
+- **Vector search**: Semantic search using fastembed + sqlite-vec (`km vector`)
 - **Lazy indexing**: Index rebuilt automatically when empty
 - **Git integration**: Every note operation commits to git
 - **Config file**: Settings stored in `~/.config/km/config.toml`
+
+## Dependencies
+
+Vector search dependencies (automatically managed by Cargo):
+- **fastembed**: Local embedding generation (~23MB model, first run only)
+- **sqlite-vec**: Vector similarity search extension
+- **No external APIs**: Everything runs locally and offline
+
+The embedding model is downloaded once on first use and cached in `~/.cache/fastembed/`.
 
 ## Development
 
