@@ -224,6 +224,58 @@ impl Index {
 
         Ok(backlinks)
     }
+
+    /// Store embedding for a note
+    pub fn store_embedding(&self, note_id: &str, embedding: &[f32]) -> Result<()> {
+        // Convert Vec<f32> to bytes using bytemuck
+        let embedding_bytes = bytemuck::cast_slice(embedding);
+
+        self.conn.execute(
+            "INSERT OR REPLACE INTO vec_notes (note_id, embedding) VALUES (?, ?)",
+            params![note_id, embedding_bytes],
+        )?;
+
+        Ok(())
+    }
+
+    /// Get embedding for a note
+    pub fn get_embedding(&self, note_id: &str) -> Result<Option<Vec<f32>>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT embedding FROM vec_notes WHERE note_id = ?")?;
+
+        let result = stmt.query_row([note_id], |row| {
+            let bytes: Vec<u8> = row.get(0)?;
+            let floats: Vec<f32> = bytemuck::cast_slice(&bytes).to_vec();
+            Ok(floats)
+        });
+
+        match result {
+            Ok(embedding) => Ok(Some(embedding)),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    /// Check if note has embedding
+    pub fn has_embedding(&self, note_id: &str) -> Result<bool> {
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM vec_notes WHERE note_id = ?",
+            [note_id],
+            |row| row.get(0),
+        )?;
+
+        Ok(count > 0)
+    }
+
+    /// Count total embeddings
+    pub fn count_embeddings(&self) -> Result<usize> {
+        let count: i64 = self
+            .conn
+            .query_row("SELECT COUNT(*) FROM vec_notes", [], |row| row.get(0))?;
+
+        Ok(count as usize)
+    }
 }
 
 #[derive(Debug)]
@@ -231,4 +283,37 @@ pub struct SearchResult {
     pub id: String,
     pub content: String,
     pub snippet: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    fn create_test_index() -> (Index, TempDir) {
+        let temp_dir = TempDir::new().unwrap();
+        let notes_path = temp_dir.path().join("notes");
+        std::fs::create_dir_all(&notes_path).unwrap();
+
+        let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+        config.ensure_directories().unwrap();
+
+        let index = Index::init(&config).unwrap();
+        (index, temp_dir)
+    }
+
+    #[test]
+    fn test_embedding_storage() {
+        let (index, _temp_dir) = create_test_index();
+
+        let embedding = vec![0.1_f32; 384];
+        index.store_embedding("test123", &embedding).unwrap();
+
+        let retrieved = index.get_embedding("test123").unwrap().unwrap();
+        assert_eq!(retrieved.len(), 384);
+        assert!((retrieved[0] - 0.1).abs() < 0.001);
+
+        assert!(index.has_embedding("test123").unwrap());
+        assert_eq!(index.count_embeddings().unwrap(), 1);
+    }
 }
