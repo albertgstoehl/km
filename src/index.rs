@@ -226,6 +226,57 @@ impl Index {
         Ok(backlinks)
     }
 
+    pub fn find_orphaned(&self) -> Result<Vec<(String, String)>> {
+        let query = r#"
+            SELECT n.id, n.content
+            FROM notes n
+            WHERE n.id NOT IN (SELECT from_id FROM links)
+              AND n.id NOT IN (SELECT to_id FROM links)
+            ORDER BY n.id DESC
+        "#;
+
+        let mut stmt = self.conn.prepare(query)?;
+        let results = stmt.query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?;
+
+        results.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn find_top_level(&self) -> Result<Vec<(String, String)>> {
+        let query = r#"
+            SELECT n.id, n.content
+            FROM notes n
+            WHERE n.id IN (SELECT to_id FROM links)
+              AND n.id NOT IN (SELECT from_id FROM links)
+            ORDER BY n.id DESC
+        "#;
+
+        let mut stmt = self.conn.prepare(query)?;
+        let results = stmt.query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?;
+
+        results.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn find_starter(&self) -> Result<Vec<(String, String)>> {
+        let query = r#"
+            SELECT n.id, n.content
+            FROM notes n
+            WHERE n.id IN (SELECT from_id FROM links)
+              AND n.id NOT IN (SELECT to_id FROM links)
+            ORDER BY n.id DESC
+        "#;
+
+        let mut stmt = self.conn.prepare(query)?;
+        let results = stmt.query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?;
+
+        results.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
     /// Store embedding for a note
     pub fn store_embedding(&self, note_id: &str, embedding: &[f32]) -> Result<()> {
         // Convert Vec<f32> to bytes using bytemuck

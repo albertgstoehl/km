@@ -5,7 +5,9 @@ A minimal Zettelkasten-style knowledge management system implemented in Rust.
 ## Features
 
 - **Timestamp-based IDs**: Notes use `YYYYMMDDHHmmss.md` format for natural chronological ordering
-- **Full-text search**: SQLite FTS5 index for fast content search
+- **Full-text search**: SQLite FTS5 index for fast content search with numbered results and clean snippets
+- **Graph structure queries**: Find orphaned, top-level, or starter notes to analyze your knowledge graph
+- **Interactive graph browser**: TUI for visually exploring note connections
 - **Fuzzy note matching**: Find notes by exact ID, prefix, or content search
 - **Git integration**: Automatic commits and sync with remote repository
 - **Literature notes**: Special note type for tracking references
@@ -69,7 +71,25 @@ Opens your `$EDITOR` to create a new note with a timestamp ID. If title is provi
 km find <QUERY>
 ```
 
-Full-text search across all notes using FTS5. Returns matching notes with snippets.
+Full-text search across all notes using FTS5. Returns matching notes with numbered results, clean titles, and readable snippets.
+
+**Structure queries:**
+
+```bash
+km find --orphaned     # Find unlinked notes (no links in or out)
+km find --top-level    # Find notes with only backlinks (endpoints)
+km find --starter      # Find notes with only outgoing links (entry points)
+```
+
+These structure queries help you analyze your knowledge graph and find notes that may need more connections.
+
+### Browse note graph
+
+```bash
+km graph [NOTE]
+```
+
+Interactive TUI for browsing the note graph. Navigate through links and backlinks visually. If a note ID is provided, starts from that note; otherwise starts from a recent note.
 
 ### Show a specific note
 
