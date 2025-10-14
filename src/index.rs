@@ -1,5 +1,6 @@
 use anyhow::{Context, Result};
 use rusqlite::{Connection, params, OptionalExtension};
+use rusqlite::ffi::sqlite3_auto_extension;
 use crate::config::Config;
 use regex::Regex;
 use std::collections::HashSet;
@@ -16,11 +17,18 @@ pub fn extract_links(content: &str) -> Vec<String> {
 }
 
 pub struct Index {
-    conn: Connection,
+    pub conn: Connection,
 }
 
 impl Index {
     pub fn init(config: &Config) -> Result<Self> {
+        // Load sqlite-vec extension before opening connection
+        unsafe {
+            sqlite3_auto_extension(Some(std::mem::transmute(
+                sqlite_vec::sqlite3_vec_init as *const ()
+            )));
+        }
+
         let conn = Connection::open(&config.index_db_path)
             .context("Failed to open index database")?;
 
@@ -53,6 +61,15 @@ impl Index {
                 content,
                 content='notes',
                 content_rowid='rowid'
+            )",
+            [],
+        )?;
+
+        // Create vector embeddings table
+        conn.execute(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS vec_notes USING vec0(
+                note_id TEXT PRIMARY KEY,
+                embedding FLOAT[384]
             )",
             [],
         )?;

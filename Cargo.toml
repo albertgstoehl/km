@@ -16,5 +16,11 @@ serde = { version = "1.0", features = ["derive"] }
 ratatui = "0.28"
 crossterm = "0.28"
 
+# Vector embeddings
+fastembed = "4"
+sqlite-vec = "0.1"
+zerocopy = { version = "0.7", features = ["derive"] }
+bytemuck = "1.14"
+
 [dev-dependencies]
 tempfile = "3.8"
