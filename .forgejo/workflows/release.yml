@@ -12,6 +12,7 @@ jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -41,7 +42,7 @@ jobs:
         run: cargo build --release --locked
 
       - name: Upload binary artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: km-linux-x86_64
           path: target/release/km
@@ -53,7 +54,7 @@ jobs:
     needs: build
     steps:
       - name: Download binary artifact
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: km-linux-x86_64
           path: ./artifacts
@@ -63,6 +64,7 @@ jobs:
           mv ./artifacts/km ./artifacts/km-linux-x86_64
           chmod +x ./artifacts/km-linux-x86_64
 
+      # Note: softprops/action-gh-release is compatible with Forgejo when GITHUB_TOKEN is provided
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
