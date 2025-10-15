@@ -39,6 +39,8 @@ pub fn execute() -> Result<()> {
 
     println!("✓ Configuration saved");
     println!("Ready! Try: km new \"My first note\"");
+    println!("\nOptional: Add a git remote to enable sync:");
+    println!("  km remote add <url>");
 
     Ok(())
 }
