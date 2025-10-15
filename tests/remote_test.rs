@@ -142,3 +142,30 @@ fn test_sync_works_with_remote() {
     assert!(output.status.success());
     assert!(!output.stdout.is_empty(), "Should have pushed to remote");
 }
+
+#[test]
+fn test_new_command_works_without_remote() {
+    let (_temp, config) = setup_test_repo();
+
+    // Set HOME to temp dir so config file can be saved there
+    let home = config.notes_path.parent().unwrap();
+    std::env::set_var("HOME", home);
+
+    // Save the config file so new command can find it
+    config.save_config_file().unwrap();
+
+    std::env::set_var("EDITOR", "true");
+
+    // Should not fail even without remote
+    let result = km::commands::new::execute(Some("Test Note".to_string()), true);
+    assert!(result.is_ok());
+
+    // Note should be created
+    let notes = fs::read_dir(&config.notes_path)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("md"))
+        .count();
+
+    assert_eq!(notes, 1);
+}
