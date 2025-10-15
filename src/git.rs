@@ -35,6 +35,20 @@ pub fn commit(repo_path: &Path, file: &str, message: &str) -> Result<()> {
 }
 
 pub fn sync(repo_path: &Path) -> Result<()> {
+    // Check if origin remote exists
+    let remote_check = Command::new("git")
+        .args(["remote", "get-url", "origin"])
+        .current_dir(repo_path)
+        .output()
+        .context("Failed to check for remote")?;
+
+    if !remote_check.status.success() {
+        // No remote configured - warn and return early
+        eprintln!("Warning: No remote configured. Notes committed locally.");
+        eprintln!("To enable sync, run: km remote add <url>");
+        return Ok(());
+    }
+
     // Check if remote branch exists by trying to fetch
     let _fetch_output = Command::new("git")
         .args(["fetch"])
