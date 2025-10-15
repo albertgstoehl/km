@@ -65,9 +65,23 @@ fn create_new_repo(notes_path: &str) -> Result<()> {
         println!("✓ Git user configured");
     }
 
+    // Create .gitignore for km cache and temp files
+    let gitignore_content = "# km local index and cache
+.km/
+.fastembed_cache/
+
+# Editor temp files
+*.swp
+*.swo
+*~
+.*.sw?
+";
+    fs::write(path.join(".gitignore"), gitignore_content)?;
+    println!("✓ .gitignore created");
+
     // Create initial commit so the repository is not "unborn"
     fs::write(path.join(".gitkeep"), "")?;
-    git::commit(path, ".gitkeep", "Initial commit")?;
+    git::commit_multiple(path, &[".gitignore", ".gitkeep"], "Initial commit")?;
     println!("✓ Initial commit created");
 
     Ok(())

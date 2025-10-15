@@ -34,6 +34,29 @@ pub fn commit(repo_path: &Path, file: &str, message: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn commit_multiple(repo_path: &Path, files: &[&str], message: &str) -> Result<()> {
+    for file in files {
+        Command::new("git")
+            .args(["add", file])
+            .current_dir(repo_path)
+            .output()
+            .context("Failed to git add")?;
+    }
+
+    let output = Command::new("git")
+        .args(["commit", "-m", message])
+        .current_dir(repo_path)
+        .output()
+        .context("Failed to git commit")?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        anyhow::bail!("Git commit failed: {}", stderr);
+    }
+
+    Ok(())
+}
+
 pub fn sync(repo_path: &Path) -> Result<()> {
     // Check if origin remote exists
     let remote_check = Command::new("git")
