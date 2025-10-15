@@ -54,3 +54,24 @@ fn test_remote_add_creates_origin() {
     let url = String::from_utf8_lossy(&output.stdout).trim().to_string();
     assert_eq!(url, "git@example.com:user/repo.git");
 }
+
+#[test]
+fn test_remote_add_fails_if_exists() {
+    let (_temp, config) = setup_test_repo();
+    let notes_path = &config.notes_path;
+
+    // Add remote first time
+    Command::new("git")
+        .args(["remote", "add", "origin", "git@example.com:first/repo.git"])
+        .current_dir(notes_path)
+        .output()
+        .unwrap();
+
+    // Try to add again
+    let result = km::commands::remote::execute_add("git@example.com:second/repo.git".to_string());
+
+    assert!(result.is_err());
+    let err_msg = result.unwrap_err().to_string();
+    assert!(err_msg.contains("already exists"));
+    assert!(err_msg.contains("git@example.com:first/repo.git"));
+}
