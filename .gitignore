@@ -1,3 +1,6 @@
 /target
 .worktrees/
 .fastembed_cache/
+
+# Act (local CI testing) symlink - actual workflow is in .forgejo/
+.github/
