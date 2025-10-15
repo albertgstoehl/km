@@ -42,10 +42,10 @@ pub fn execute(citation: &str, title: Option<&str>, related_note: Option<&str>, 
         anyhow::bail!("Editor exited with error, note not created");
     }
 
-    // Read final content and update index
+    // Read final content and update index with embedding
     let final_content = fs::read_to_string(&filepath)?;
     let mut index = index::Index::init(&config)?;
-    index.add_note(&note_id, &final_content)?;
+    index.add_note_with_embedding(&note_id, &final_content)?;
 
     // Git commit
     git::commit(&config.notes_path, &filename, &format!("Add literature note {}", note_id))?;

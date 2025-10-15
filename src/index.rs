@@ -114,6 +114,18 @@ impl Index {
         Ok(())
     }
 
+    /// Add note with embedding generation
+    pub fn add_note_with_embedding(&mut self, id: &str, content: &str) -> Result<()> {
+        // Add note to database
+        self.add_note(id, content)?;
+
+        // Generate and store embedding
+        let embedding = crate::embeddings::generate_embedding(content)?;
+        self.store_embedding(id, &embedding)?;
+
+        Ok(())
+    }
+
     pub fn get_links_from(&self, id: &str) -> Result<Vec<String>> {
         let mut stmt = self.conn.prepare(
             "SELECT to_id FROM links WHERE from_id = ?1"
@@ -445,5 +457,48 @@ mod tests {
         // note1 (1.0) should be more similar to query (0.9) than note2 (0.5)
         assert_eq!(results[0].note_id, "note1");
         assert!(results[0].similarity > results[1].similarity);
+    }
+
+    #[test]
+    fn test_add_note_without_embedding_makes_note_unsearchable_by_vector() {
+        let (mut index, _temp_dir) = create_test_index();
+
+        // Add note without embedding (simulates km add/new/lit bug)
+        index.add_note("note1", "Test content about rust programming").unwrap();
+
+        // Verify note is in database
+        assert_eq!(index.count_notes().unwrap(), 1);
+        assert!(index.get_note("note1").unwrap().is_some());
+
+        // BUG: Note has NO embedding
+        assert_eq!(index.count_embeddings().unwrap(), 0);
+        assert!(!index.has_embedding("note1").unwrap());
+
+        // BUG: Vector search returns empty even though note exists
+        let query = vec![0.5; 384];
+        let results = index.vector_search(&query, 10).unwrap();
+        assert_eq!(results.len(), 0, "Note without embedding should not be found by vector search");
+    }
+
+    #[test]
+    fn test_add_note_with_embedding_makes_note_searchable_by_vector() {
+        let (mut index, _temp_dir) = create_test_index();
+
+        // Add note WITH embedding (correct behavior)
+        index.add_note_with_embedding("note1", "Test content about rust programming").unwrap();
+
+        // Verify note is in database
+        assert_eq!(index.count_notes().unwrap(), 1);
+        assert!(index.get_note("note1").unwrap().is_some());
+
+        // Note SHOULD have embedding
+        assert_eq!(index.count_embeddings().unwrap(), 1);
+        assert!(index.has_embedding("note1").unwrap());
+
+        // Vector search SHOULD find the note
+        let query_embedding = crate::embeddings::generate_embedding("rust programming").unwrap();
+        let results = index.vector_search(&query_embedding, 10).unwrap();
+        assert_eq!(results.len(), 1, "Note with embedding should be found by vector search");
+        assert_eq!(results[0].note_id, "note1");
     }
 }

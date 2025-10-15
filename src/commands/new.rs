@@ -31,10 +31,10 @@ pub fn execute(title: Option<String>, sync: bool) -> Result<()> {
         anyhow::bail!("Editor exited with error, note not created");
     }
 
-    // Read content and update index
+    // Read content and update index with embedding
     let content = fs::read_to_string(&filepath)?;
     let mut index = index::Index::init(&config)?;
-    index.add_note(&note_id, &content)?;
+    index.add_note_with_embedding(&note_id, &content)?;
 
     // Git commit
     git::commit(&config.notes_path, &filename, &format!("Add note {}", note_id))?;
