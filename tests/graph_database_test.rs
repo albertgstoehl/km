@@ -1,101 +1,102 @@
-/// Database integration tests for graph link queries
+/// Integration tests for graph link queries with real markdown parsing
 
-#[cfg(test)]
-mod tests {
-    use km::config::Config;
-    use km::index::Index;
+mod helpers;
+use helpers::graph_fixture::GraphFixture;
 
-    #[test]
-    fn test_outgoing_links_query() {
-        let config = Config::from_config_file().expect("Failed to load config");
-        let index = Index::init(&config).expect("Failed to initialize index");
+#[test]
+fn test_outgoing_links_integration() {
+    let fixture = GraphFixture::new()
+        .with_note("20251013231300", "# Hub Note\n\nThis links to [[20251013231209]] and [[20251013220154]]")
+        .with_note("20251013231209", "# Target 1")
+        .with_note("20251013220154", "# Target 2")
+        .build();
 
-        // Test note 20251013231300 which should have 2 outgoing links
-        let outgoing = index.get_outgoing_links("20251013231300")
-            .expect("Failed to get outgoing links");
+    let outgoing = fixture.index().get_outgoing_links("20251013231300")
+        .expect("Failed to get outgoing links");
 
-        println!("Outgoing links from 20251013231300:");
-        for (note_id, title) in &outgoing {
-            println!("  {} -> {}", note_id, title);
-        }
+    assert_eq!(outgoing.len(), 2, "Should have 2 outgoing links");
 
-        assert_eq!(outgoing.len(), 2, "Should have 2 outgoing links");
+    let link_ids: Vec<&str> = outgoing.iter().map(|(id, _)| id.as_str()).collect();
+    assert!(link_ids.contains(&"20251013231209"), "Should link to 20251013231209");
+    assert!(link_ids.contains(&"20251013220154"), "Should link to 20251013220154");
+}
 
-        // Check that the links are correct
-        let link_ids: Vec<&str> = outgoing.iter().map(|(id, _)| id.as_str()).collect();
-        assert!(link_ids.contains(&"20251013231209"), "Should link to 20251013231209");
-        assert!(link_ids.contains(&"20251013220154"), "Should link to 20251013220154");
+#[test]
+fn test_backlinks_integration() {
+    let fixture = GraphFixture::new()
+        .with_note("20251013231300", "# Source\n\nLinks to [[20251013231209]]")
+        .with_note("20251013231209", "# Target")
+        .build();
+
+    let backlinks = fixture.index().get_backlinks("20251013231209")
+        .expect("Failed to get backlinks");
+
+    assert_eq!(backlinks.len(), 1, "Should have 1 backlink");
+    assert_eq!(backlinks[0].0, "20251013231300", "Backlink should be from 20251013231300");
+}
+
+#[test]
+fn test_multiple_backlinks() {
+    let fixture = GraphFixture::new()
+        .with_note("20251013220154", "# Popular Note")
+        .with_note("20251013231300", "# Source 1\n\nLinks to [[20251013220154]]")
+        .with_note("20251013231400", "# Source 2\n\nAlso links to [[20251013220154]]")
+        .build();
+
+    let backlinks = fixture.index().get_backlinks("20251013220154")
+        .expect("Failed to get backlinks");
+
+    assert_eq!(backlinks.len(), 2, "Should have 2 backlinks");
+
+    let ids: Vec<&str> = backlinks.iter().map(|(id, _)| id.as_str()).collect();
+    assert!(ids.contains(&"20251013231300"));
+    assert!(ids.contains(&"20251013231400"));
+}
+
+#[test]
+fn test_note_with_no_links() {
+    let fixture = GraphFixture::new()
+        .with_note("20251013215905", "# Isolated Note\n\nNo links here")
+        .with_note("20251013231209", "# Another Note\n\nLinks to [[20251013215905]]")
+        .build();
+
+    let outgoing = fixture.index().get_outgoing_links("20251013215905")
+        .expect("Failed to get outgoing links");
+    assert_eq!(outgoing.len(), 0, "Should have no outgoing links");
+
+    let backlinks = fixture.index().get_backlinks("20251013215905")
+        .expect("Failed to get backlinks");
+    assert_eq!(backlinks.len(), 1, "Should have 1 backlink from 20251013231209");
+}
+
+#[test]
+fn test_link_titles_extracted() {
+    let fixture = GraphFixture::new()
+        .with_note("20251013231300", "# Hub\n\nLinks to [[20251013231209]] and [[20251013220154]]")
+        .with_note("20251013231209", "# First Target Note with a long title that should be truncated at 100 characters to avoid overwhelming the UI")
+        .with_note("20251013220154", "# Second Target")
+        .build();
+
+    let outgoing = fixture.index().get_outgoing_links("20251013231300")
+        .expect("Failed to get outgoing links");
+
+    // Verify titles are extracted (first 100 chars of content)
+    for (note_id, title) in &outgoing {
+        assert!(!title.is_empty(), "Title should not be empty for {}", note_id);
+        assert!(title.len() <= 100, "Title should be max 100 chars for {}", note_id);
     }
+}
 
-    #[test]
-    fn test_backlinks_query() {
-        let config = Config::from_config_file().expect("Failed to load config");
-        let index = Index::init(&config).expect("Failed to initialize index");
+#[test]
+fn test_links_in_lists() {
+    let fixture = GraphFixture::new()
+        .with_note("20251013231300", "# Note\n\n- Item [[20251013231209]]\n- Item [[20251013220154]]")
+        .with_note("20251013231209", "# Target 1")
+        .with_note("20251013220154", "# Target 2")
+        .build();
 
-        // Test note 20251013231209 which should have 1 backlink from 20251013231300
-        let backlinks = index.get_backlinks("20251013231209")
-            .expect("Failed to get backlinks");
+    let outgoing = fixture.index().get_outgoing_links("20251013231300")
+        .expect("Failed to get outgoing links");
 
-        println!("Backlinks to 20251013231209:");
-        for (note_id, title) in &backlinks {
-            println!("  {} <- {}", note_id, title);
-        }
-
-        assert_eq!(backlinks.len(), 1, "Should have 1 backlink");
-        assert_eq!(backlinks[0].0, "20251013231300", "Backlink should be from 20251013231300");
-    }
-
-    #[test]
-    fn test_multiple_backlinks() {
-        let config = Config::from_config_file().expect("Failed to load config");
-        let index = Index::init(&config).expect("Failed to initialize index");
-
-        // Test note 20251013220154 which should have 1 backlink from 20251013231300
-        let backlinks = index.get_backlinks("20251013220154")
-            .expect("Failed to get backlinks");
-
-        println!("Backlinks to 20251013220154:");
-        for (note_id, title) in &backlinks {
-            println!("  {} <- {}", note_id, title);
-        }
-
-        assert_eq!(backlinks.len(), 1, "Should have 1 backlink");
-    }
-
-    #[test]
-    fn test_note_with_no_links() {
-        let config = Config::from_config_file().expect("Failed to load config");
-        let index = Index::init(&config).expect("Failed to initialize index");
-
-        // Test note 20251013215905 which has no outgoing links but may have backlinks
-        let outgoing = index.get_outgoing_links("20251013215905")
-            .expect("Failed to get outgoing links");
-
-        println!("Outgoing links from 20251013215905: {}", outgoing.len());
-
-        assert_eq!(outgoing.len(), 0, "Should have no outgoing links");
-
-        let backlinks = index.get_backlinks("20251013215905")
-            .expect("Failed to get backlinks");
-
-        println!("Backlinks to 20251013215905: {}", backlinks.len());
-
-        assert_eq!(backlinks.len(), 1, "Should have 1 backlink from 20251013231209");
-    }
-
-    #[test]
-    fn test_link_titles_extracted() {
-        let config = Config::from_config_file().expect("Failed to load config");
-        let index = Index::init(&config).expect("Failed to initialize index");
-
-        let outgoing = index.get_outgoing_links("20251013231300")
-            .expect("Failed to get outgoing links");
-
-        // Verify titles are extracted (first 100 chars of content)
-        for (note_id, title) in &outgoing {
-            assert!(!title.is_empty(), "Title should not be empty");
-            assert!(title.len() <= 100, "Title should be max 100 chars");
-            println!("Note {} has title: {}", note_id, title);
-        }
-    }
+    assert_eq!(outgoing.len(), 2, "Should extract links from list items");
 }
