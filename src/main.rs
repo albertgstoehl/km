@@ -113,6 +113,21 @@ enum Commands {
         #[arg(short = 'i', long)]
         interactive: bool,
     },
+
+    /// Manage git remote
+    Remote {
+        #[command(subcommand)]
+        command: RemoteCommands,
+    },
+}
+
+#[derive(Subcommand)]
+enum RemoteCommands {
+    /// Add origin remote
+    Add {
+        /// Remote repository URL
+        url: String,
+    },
 }
 
 fn main() -> Result<()> {
@@ -151,6 +166,13 @@ fn main() -> Result<()> {
         }
         Commands::Vector { query, limit, interactive } => {
             commands::vector::execute(&query, limit, interactive)?;
+        }
+        Commands::Remote { command } => {
+            match command {
+                RemoteCommands::Add { url } => {
+                    commands::remote::execute_add(url)?;
+                }
+            }
         }
     }
 

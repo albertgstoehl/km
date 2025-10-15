@@ -9,3 +9,4 @@ pub mod reindex;
 pub mod init;
 pub mod graph;
 pub mod vector;
+pub mod remote;
