@@ -16,8 +16,30 @@ A minimal Zettelkasten-style knowledge management system implemented in Rust.
 
 ## Installation
 
+### Pre-built Binaries
+
+Download the latest binary from the [releases page](https://your-forgejo-url.com/user/km/releases):
+
 ```bash
-cargo install --path .
+# Download latest release (Linux x86_64)
+curl -L -o km https://your-forgejo-url.com/user/km/releases/latest/download/km-linux-x86_64
+
+# Make executable
+chmod +x km
+
+# Move to PATH
+sudo mv km /usr/local/bin/
+```
+
+### Build from Source
+
+Requires Rust 1.70+ (uses 2021 edition):
+
+```bash
+git clone https://your-forgejo-url.com/user/km.git
+cd km
+cargo build --release
+sudo cp target/release/km /usr/local/bin/
 ```
 
 ## Setup

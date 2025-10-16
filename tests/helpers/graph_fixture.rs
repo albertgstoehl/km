@@ -7,6 +7,7 @@ use tempfile::TempDir;
 
 pub struct GraphFixture {
     _temp_dir: TempDir,
+    #[allow(dead_code)]
     config: Config,
     index: Index,
 }
@@ -69,6 +70,7 @@ impl GraphFixture {
         &self.index
     }
 
+    #[allow(dead_code)]
     pub fn notes_path(&self) -> PathBuf {
         self.config.notes_path.clone().into()
     }
