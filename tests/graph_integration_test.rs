@@ -6,11 +6,26 @@ mod tests {
     use km::config::Config;
     use km::index::Index;
     use km::graph::state::GraphApp;
+    use tempfile::TempDir;
+    use std::fs;
 
     #[test]
     fn test_graph_app_initialization() {
-        let config = Config::from_config_file().expect("Failed to load config");
-        let index = Index::init(&config).expect("Failed to initialize index");
+        let temp = TempDir::new().unwrap();
+        let notes_path = temp.path().join("notes");
+        fs::create_dir(&notes_path).unwrap();
+
+        let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+        config.ensure_directories().unwrap();
+
+        // Create a test note
+        let test_note_id = "20251016120000";
+        fs::write(notes_path.join(format!("{}.md", test_note_id)), "# Test Note\n\nTest content").unwrap();
+
+        let mut index = Index::init(&config).expect("Failed to initialize index");
+
+        // Add the test note to index
+        index.add_note(test_note_id, "# Test Note\n\nTest content").unwrap();
 
         // Test that we can get recent notes
         let recent = index.list_recent(1).expect("Failed to list recent notes");
@@ -29,8 +44,19 @@ mod tests {
 
     #[test]
     fn test_load_note_data_from_index() {
-        let config = Config::from_config_file().expect("Failed to load config");
-        let index = Index::init(&config).expect("Failed to initialize index");
+        let temp = TempDir::new().unwrap();
+        let notes_path = temp.path().join("notes");
+        fs::create_dir(&notes_path).unwrap();
+
+        let config = Config::new(notes_path.to_str().unwrap()).unwrap();
+        config.ensure_directories().unwrap();
+
+        // Create a test note with a link
+        let test_note_id = "20251016120001";
+        fs::write(notes_path.join(format!("{}.md", test_note_id)), "# Test Note\n\nLinks to [[20251016120002]]").unwrap();
+
+        let mut index = Index::init(&config).expect("Failed to initialize index");
+        index.add_note(test_note_id, "# Test Note\n\nLinks to [[20251016120002]]").unwrap();
 
         let recent = index.list_recent(1).expect("Failed to list recent notes");
 
