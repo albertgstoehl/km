@@ -9,6 +9,9 @@ fn setup_test_repo() -> (TempDir, Config) {
     let notes_path = temp.path().join("notes");
     fs::create_dir(&notes_path).unwrap();
 
+    // Set HOME to temp dir BEFORE saving config so dirs::config_dir() uses it
+    std::env::set_var("HOME", temp.path());
+
     // Initialize git repo
     Command::new("git")
         .args(["init"])
@@ -146,13 +149,6 @@ fn test_sync_works_with_remote() {
 #[test]
 fn test_new_command_works_without_remote() {
     let (_temp, config) = setup_test_repo();
-
-    // Set HOME to temp dir so config file can be saved there
-    let home = config.notes_path.parent().unwrap();
-    std::env::set_var("HOME", home);
-
-    // Save the config file so new command can find it
-    config.save_config_file().unwrap();
 
     std::env::set_var("EDITOR", "true");
 
