@@ -3,6 +3,7 @@ use std::path::Path;
 use std::process::Command;
 use tempfile::TempDir;
 use km::config::Config;
+use serial_test::serial;
 
 fn setup_test_repo() -> (TempDir, Config) {
     let temp = TempDir::new().unwrap();
@@ -38,6 +39,7 @@ fn setup_test_repo() -> (TempDir, Config) {
     (temp, config)
 }
 
+#[serial]
 #[test]
 fn test_remote_add_creates_origin() {
     let (_temp, config) = setup_test_repo();
@@ -59,6 +61,7 @@ fn test_remote_add_creates_origin() {
     assert_eq!(url, "git@example.com:user/repo.git");
 }
 
+#[serial]
 #[test]
 fn test_remote_add_fails_if_exists() {
     let (_temp, config) = setup_test_repo();
@@ -80,6 +83,7 @@ fn test_remote_add_fails_if_exists() {
     assert!(err_msg.contains("git@example.com:first/repo.git"));
 }
 
+#[serial]
 #[test]
 fn test_sync_warns_without_remote() {
     let (_temp, _config) = setup_test_repo();
@@ -91,6 +95,7 @@ fn test_sync_warns_without_remote() {
     assert!(result.is_ok());
 }
 
+#[serial]
 #[test]
 fn test_sync_works_with_remote() {
     let (_temp, config) = setup_test_repo();
@@ -146,6 +151,7 @@ fn test_sync_works_with_remote() {
     assert!(!output.stdout.is_empty(), "Should have pushed to remote");
 }
 
+#[serial]
 #[test]
 fn test_new_command_works_without_remote() {
     let (_temp, config) = setup_test_repo();
