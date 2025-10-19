@@ -76,24 +76,6 @@ enum Commands {
         recent: usize,
     },
 
-    /// Add literature reference to a note
-    Lit {
-        /// Citation text
-        citation: String,
-
-        /// URL of the source
-        #[arg(long)]
-        url: Option<String>,
-
-        /// Note about the source
-        #[arg(long)]
-        note: Option<String>,
-
-        /// Skip auto-sync
-        #[arg(long)]
-        no_sync: bool,
-    },
-
     /// Sync with remote repository
     Sync,
 
@@ -154,9 +136,6 @@ fn main() -> Result<()> {
         }
         Commands::Ls { recent } => {
             commands::ls::execute(recent)?;
-        }
-        Commands::Lit { citation, url, note, no_sync } => {
-            commands::lit::execute(&citation, url.as_deref(), note.as_deref(), !no_sync)?;
         }
         Commands::Sync => {
             commands::sync::execute()?;

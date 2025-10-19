@@ -160,14 +160,6 @@ km add <FILE>
 
 Import an existing markdown file into the notes directory with a new timestamp ID.
 
-### Create literature notes
-
-```bash
-km lit <CITATION> [--title TITLE] [--note NOTE_ID]
-```
-
-Create a literature reference note with citation info and optional link to related note.
-
 ### Sync with remote
 
 ```bash

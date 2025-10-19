@@ -2,6 +2,7 @@ use km::config::Config;
 use tempfile::TempDir;
 use std::fs;
 use std::env;
+use serial_test::serial;
 
 #[test]
 fn test_config_default_paths() {
@@ -29,6 +30,7 @@ fn test_config_creates_km_directory() {
     assert!(config.km_dir.exists());
 }
 
+#[serial]
 #[test]
 fn test_config_from_file() {
     let temp = TempDir::new().unwrap();
@@ -49,6 +51,7 @@ git_remote = "origin"
     assert!(config.auto_sync);
 }
 
+#[serial]
 #[test]
 fn test_config_file_not_found() {
     let temp = TempDir::new().unwrap();

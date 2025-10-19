@@ -4,6 +4,7 @@ use std::path::Path;
 use tempfile::TempDir;
 use km::config::Config;
 use km::commands;
+use serial_test::serial;
 
 fn setup_test_config(notes_path: &Path) {
     let home = notes_path.parent().unwrap();
@@ -13,6 +14,7 @@ fn setup_test_config(notes_path: &Path) {
     config.save_config_file().unwrap();
 }
 
+#[serial]
 #[test]
 fn test_new_command_creates_note() {
     let temp = TempDir::new().unwrap();
@@ -141,6 +143,7 @@ fn test_show_command_fuzzy_matching() {
     assert!(result.is_err());
 }
 
+#[serial]
 #[test]
 fn test_add_command_imports_file() {
     let temp = TempDir::new().unwrap();
@@ -200,75 +203,7 @@ fn test_add_command_imports_file() {
     assert_eq!(content, "# Imported Note\n\nThis is an imported note.");
 }
 
-#[test]
-fn test_lit_command_creates_literature_note() {
-    let temp = TempDir::new().unwrap();
-    let notes_path = temp.path().join("notes");
-    fs::create_dir(&notes_path).unwrap();
-
-    let config = Config::new(notes_path.to_str().unwrap()).unwrap();
-    config.ensure_directories().unwrap();
-
-    // Initialize git repo
-    std::process::Command::new("git")
-        .args(["init"])
-        .current_dir(&notes_path)
-        .output()
-        .unwrap();
-
-    std::process::Command::new("git")
-        .args(["config", "user.email", "test@test.com"])
-        .current_dir(&notes_path)
-        .output()
-        .unwrap();
-
-    std::process::Command::new("git")
-        .args(["config", "user.name", "Test"])
-        .current_dir(&notes_path)
-        .output()
-        .unwrap();
-
-    // Create existing notes to link to
-    fs::write(notes_path.join("20251013143000.md"), "# Note A").unwrap();
-    fs::write(notes_path.join("20251013143100.md"), "# Note B").unwrap();
-
-    let mut index = km::index::Index::init(&config).unwrap();
-    let scanner = km::scanner::Scanner::new(&config);
-    scanner.rebuild_index(&mut index).unwrap();
-
-    setup_test_config(&notes_path);
-    env::set_var("EDITOR", "true"); // Use 'true' command as no-op editor
-
-    // Create literature note linked to existing note
-    let result = commands::lit::execute(
-        "Test Author",
-        Some("Test Title"),
-        Some("20251013143000"),  // Link to Note A
-        false
-    );
-    assert!(result.is_ok());
-
-    // Verify literature note was created
-    let files: Vec<_> = fs::read_dir(&notes_path)
-        .unwrap()
-        .filter_map(|e| e.ok())
-        .filter(|e| {
-            let filename = e.file_name();
-            let name = filename.to_str().unwrap();
-            name.ends_with(".md") && name != "20251013143000.md" && name != "20251013143100.md"
-        })
-        .collect();
-
-    assert_eq!(files.len(), 1);
-
-    // Verify content includes author, title, and link
-    let lit_note = &files[0];
-    let content = fs::read_to_string(lit_note.path()).unwrap();
-    assert!(content.contains("Test Author"));
-    assert!(content.contains("Test Title"));
-    assert!(content.contains("[[20251013143000]]"));
-}
-
+#[serial]
 #[test]
 fn test_reindex_command_rebuilds_index() {
     let temp = TempDir::new().unwrap();
@@ -293,6 +228,7 @@ fn test_reindex_command_rebuilds_index() {
     assert_eq!(index.count_notes().unwrap(), 2);
 }
 
+#[serial]
 #[test]
 fn test_sync_command_executes() {
     let temp = TempDir::new().unwrap();
