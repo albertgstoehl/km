@@ -78,5 +78,6 @@ jobs:
           # Create release and upload binary using gh CLI
           gh release create "${TAG}" \
             ./artifacts/km-linux-x86_64 \
+            --repo "${{ github.repository }}" \
             --title "${TAG}" \
             --notes "Release ${TAG}"
